@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bé Học Toán · Trắc nghiệm Tiểu học</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+tailwind.config={theme:{extend:{
+ colors:{cream:'#FFF7ED',ink:'#34302A',coral:'#FF7A59',coraldark:'#E8623F',teal:'#2D9C97',sun:'#FFC24B',leaf:'#5BA85A',berry:'#E25C5C'},
+ fontFamily:{display:['"Baloo 2"','cursive'],body:['"Be Vietnam Pro"','sans-serif']},
+ boxShadow:{soft:'0 10px 30px -12px rgba(52,48,42,.25)',pop:'0 4px 0 0 #E8623F'}}}}
+</script>
+<style>
+ body{font-family:'Be Vietnam Pro',sans-serif;background:#FFF7ED;color:#34302A;background-image:radial-gradient(#FFE6CC 1.2px,transparent 1.2px);background-size:26px 26px;}
+ h1,h2,h3,.font-display{font-family:'Baloo 2',cursive;}
+ .scene{animation:rise .45s cubic-bezier(.2,.8,.2,1) both;}@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+ .opt{transition:transform .12s,box-shadow .12s,background .12s}.opt:active{transform:scale(.98)}
+ .btn-pop{transition:transform .08s,box-shadow .08s}.btn-pop:active{transform:translateY(3px);box-shadow:none!important}
+ .spin{width:38px;height:38px;border:4px solid #FFE0CC;border-top-color:#FF7A59;border-radius:50%;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+ .pill{border-radius:9999px}::selection{background:#FFC24B}
+</style>
+</head>
+<body class="min-h-screen">
+
+<div id="cfgBanner" class="hidden bg-berry text-white text-sm px-4 py-3 text-center font-medium">
+  ⚙️ Chưa cấu hình Supabase. Mở <b>index.html</b>, điền <b>SUPABASE_URL</b> và <b>SUPABASE_ANON_KEY</b> (xem HUONG_DAN.md).
+</div>
+
+<header class="max-w-3xl mx-auto px-4 pt-6 pb-2 flex items-center gap-3">
+  <div class="w-11 h-11 rounded-2xl bg-coral text-white grid place-items-center text-2xl shadow-soft">🧮</div>
+  <div><h1 class="text-2xl leading-none text-ink">Bé Học Toán</h1><p class="text-xs text-ink/60 mt-1">Trắc nghiệm Toán Tiểu học · Lớp 1 → 5</p></div>
+  <button id="btnSwitch" onclick="askHome()" class="hidden ml-auto text-sm text-teal font-semibold pill px-3 py-1.5 bg-teal/10">🏠 Home</button>
+</header>
+
+<main class="max-w-3xl mx-auto px-4 pb-24">
+<div id="globalLoad" class="hidden py-20 grid place-items-center"><div class="spin"></div><p class="mt-4 text-ink/60">Đang tải…</p></div>
+
+<!-- TRANG CHỦ -->
+<section id="home" class="hidden scene grid gap-5 mt-3">
+  <div class="bg-white rounded-3xl p-6 shadow-soft border border-teal/10">
+    <h2 class="text-xl mb-1 text-teal">Đăng nhập</h2>
+    <p class="text-sm text-ink/55 mb-4">Chọn tên và nhập mật khẩu 3 số.</p>
+    <select id="pickStudent" onchange="onPickStudent()" class="w-full pill border-2 border-cream bg-cream px-4 py-3 outline-none focus:border-teal mb-3"><option value="">— Chọn tên —</option></select>
+    <p id="pickGrade" class="text-sm text-ink/60 mb-3 hidden"></p>
+    <label class="block text-sm font-semibold mb-1">Mật khẩu (3 số)</label>
+    <input id="loginPass" type="password" inputmode="numeric" maxlength="3" placeholder="•••" class="w-full text-center text-2xl tracking-[.4em] pill border-2 border-cream bg-cream px-4 py-3 outline-none focus:border-teal"/>
+    <p class="text-xs text-ink/50 mt-2">Quên mật khẩu? Báo Tí để lấy mật khẩu.</p>
+    <p id="loginMsg" class="text-sm mt-2 hidden"></p>
+    <button id="loginBtn" onclick="loginStudent()" class="btn-pop w-full pill bg-teal text-white font-bold py-3.5 text-lg mt-4" style="box-shadow:0 4px 0 0 #1f726e">Vào học</button>
+  </div>
+  <div class="bg-white rounded-3xl p-6 shadow-soft border border-coral/10">
+    <h2 class="text-xl mb-1 text-coraldark">Đăng ký học sinh mới</h2>
+    <p class="text-sm text-ink/55 mb-4">Tạo tài khoản mới cho con.</p>
+    <label class="block text-sm font-semibold mb-1">Tên học sinh</label>
+    <input id="newName" placeholder="Ví dụ: Bé An" class="w-full pill border-2 border-cream bg-cream px-4 py-3 mb-3 outline-none focus:border-coral"/>
+    <label class="block text-sm font-semibold mb-1">Lớp</label>
+    <div id="gradePick" class="grid grid-cols-7 gap-1.5 mb-3"></div>
+    <label class="block text-sm font-semibold mb-1">Mật khẩu (3 số)</label>
+    <input id="newPass" type="password" inputmode="numeric" maxlength="3" placeholder="•••" class="w-full text-center text-2xl tracking-[.4em] pill border-2 border-cream bg-cream px-4 py-3 mb-4 outline-none focus:border-coral"/>
+    <button onclick="registerStudent()" class="btn-pop w-full pill bg-coral text-white font-bold py-3.5 text-lg shadow-pop">Đăng ký & Bắt đầu</button>
+    <p id="newErr" class="text-berry text-sm mt-2 hidden"></p>
+  </div>
+</section>
+
+<!-- DASHBOARD: LỊCH THEO TUẦN -->
+<section id="dashboard" class="hidden scene mt-3 grid gap-5">
+  <div id="defaultBanner" class="hidden bg-sun/30 border border-sun text-ink/80 text-sm rounded-2xl px-4 py-3 flex items-start gap-2">
+    <span>🔑</span><span class="flex-1">Bạn đang dùng <b>mật khẩu mặc định 903</b>. Hãy nhờ phụ huynh đổi lại mật khẩu riêng để bảo mật hơn nhé.</span>
+    <button onclick="document.getElementById('defaultBanner').classList.add('hidden')" class="text-ink/50 font-bold">✕</button>
+  </div>
+  <div class="bg-white rounded-3xl p-6 shadow-soft">
+    <p class="text-sm text-ink/55">Xin chào,</p>
+    <h2 id="dashName" class="text-2xl text-coraldark">—</h2>
+    <div class="flex flex-wrap gap-2 mt-3">
+      <span id="dashGrade" class="pill bg-sun/30 text-ink/80 text-sm font-semibold px-3 py-1">Lớp —</span>
+      <span class="pill bg-teal/10 text-teal text-sm font-semibold px-3 py-1">Thứ 2–6 · 08/06 → 21/07/2026</span>
+    </div>
+    <div class="mt-5">
+      <div class="flex justify-between text-sm font-semibold mb-1"><span>Tiến độ học</span><span id="progText">0 / 32 buổi</span></div>
+      <div class="h-3 rounded-full bg-cream overflow-hidden"><div id="progBar" class="h-full bg-leaf rounded-full transition-all" style="width:0%"></div></div>
+    </div>
+  </div>
+  <div class="bg-white rounded-3xl p-6 shadow-soft">
+    <div class="flex items-center justify-between mb-3"><h3 class="text-lg">Lịch học</h3>
+      <select id="weekPick" onchange="selectWeek(parseInt(this.value))" class="pill border-2 border-cream bg-cream px-3 py-2 text-sm font-semibold outline-none focus:border-teal"></select>
+    </div>
+    <div id="weekGrid" class="grid grid-cols-5 gap-2"></div>
+    <div class="flex items-center gap-4 mt-3 text-xs text-ink/55">
+      <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-leaf inline-block"></span>Đạt (&gt;70%)</span>
+      <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-berry inline-block"></span>Chưa đạt</span>
+      <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-cream border border-ink/15 inline-block"></span>Chưa làm</span>
+    </div>
+    <div id="dayDetail" class="hidden mt-4 rounded-2xl border-2 border-cream p-4"></div>
+  </div>
+</section>
+
+<!-- HƯỚNG DẪN TƯ DUY -->
+<section id="guide" class="hidden scene mt-3">
+  <div class="bg-white rounded-3xl p-7 shadow-soft border-2 border-sun/40 text-center">
+    <div class="text-5xl mb-2">💡</div>
+    <p id="guideDate" class="text-sm text-teal font-semibold mb-1">Buổi —</p>
+    <h2 class="text-2xl text-coraldark mb-4">Hướng dẫn tư duy</h2>
+    <p id="guideText" class="text-lg leading-relaxed text-ink/80 max-w-xl mx-auto"></p>
+    <button onclick="enterQuiz()" class="btn-pop pill bg-coral text-white font-bold py-3.5 px-8 text-lg shadow-pop mt-7">Bắt đầu làm bài ✏️</button>
+  </div>
+</section>
+
+<!-- LÀM BÀI -->
+<section id="quiz" class="hidden scene mt-3">
+  <div class="flex items-center justify-between mb-3">
+    <p id="quizDate" class="text-sm font-semibold text-teal">Buổi —</p>
+    <p class="text-sm text-ink/50"><b id="ansCount">0</b>/10 câu đã chọn</p>
+  </div>
+  <div id="questions" class="grid gap-4"></div>
+  <div class="flex gap-3 mt-6">
+    <button onclick="saveTemp(true)" class="btn-pop flex-1 pill bg-teal/10 text-teal font-bold py-3.5">Lưu tạm</button>
+    <button onclick="submitQuiz()" class="btn-pop flex-1 pill bg-coral text-white font-bold py-3.5 shadow-pop">Nộp bài</button>
+  </div>
+  <p id="quizErr" class="text-berry text-sm mt-3 hidden text-center"></p>
+</section>
+
+<!-- KẾT QUẢ -->
+<section id="result" class="hidden scene mt-3">
+  <div class="bg-white rounded-3xl p-7 shadow-soft text-center">
+    <div id="resEmoji" class="text-6xl mb-2">🎉</div>
+    <p id="resAttempt" class="text-sm text-ink/50"></p>
+    <h2 class="text-2xl text-coraldark mb-1">Con được <span id="resScore">0</span>/10 điểm</h2>
+    <p id="resMsg" class="text-ink/60"></p>
+    <div id="resDots" class="flex flex-wrap justify-center gap-2 mt-4"></div>
+  </div>
+  <div class="grid gap-3 mt-5">
+    <button onclick="askPasscode()" class="btn-pop pill bg-white border-2 border-teal/30 text-teal font-bold py-3.5">🔒 Xem đáp án (dành cho phụ huynh)</button>
+    <button onclick="redoCurrentDay()" class="btn-pop pill bg-white border-2 border-coral/30 text-coraldark font-bold py-3.5">🔁 Làm lại ngày này (bộ câu mới)</button>
+    <button onclick="finishToDash()" class="btn-pop pill bg-coral text-white font-bold py-3.5 text-lg shadow-pop">Về lịch 🗓️</button>
+  </div>
+  <div id="parentArea" class="hidden mt-5 bg-white rounded-3xl p-6 shadow-soft border-2 border-teal/20">
+    <div class="flex items-center justify-between mb-4"><h3 class="text-lg text-teal">Đáp án & lời giải</h3>
+      <button onclick="lockParent()" class="text-sm font-semibold pill bg-berry/10 text-berry px-3 py-1.5">Khoá lại 🔒</button></div>
+    <div id="parentList" class="grid gap-4"></div>
+  </div>
+</section>
+</main>
+
+<div id="pcModal" class="hidden fixed inset-0 bg-ink/40 grid place-items-center px-4 z-50">
+  <div class="bg-white rounded-3xl p-6 w-full max-w-xs shadow-soft scene">
+    <h3 class="text-lg mb-1 text-center">Mã phụ huynh</h3>
+    <p class="text-sm text-ink/55 text-center mb-4">Nhập mã để xem đáp án</p>
+    <input id="pcInput" type="password" inputmode="numeric" maxlength="8" class="w-full text-center text-2xl tracking-widest pill border-2 border-cream bg-cream px-4 py-3 outline-none focus:border-teal" placeholder="••••"/>
+    <p id="pcErr" class="text-berry text-sm mt-2 text-center hidden">Mã không đúng, thử lại nhé.</p>
+    <div class="flex gap-2 mt-4"><button onclick="closePc()" class="flex-1 pill bg-cream font-semibold py-3">Huỷ</button>
+      <button onclick="checkPc()" class="flex-1 pill bg-teal text-white font-bold py-3">Mở khoá</button></div>
+  </div>
+</div>
+
+<div id="homeModal" class="hidden fixed inset-0 bg-ink/40 grid place-items-center px-4 z-50">
+  <div class="bg-white rounded-3xl p-6 w-full max-w-xs shadow-soft scene text-center">
+    <div class="text-4xl mb-2">🏠</div>
+    <p id="homeText" class="text-ink/80 mb-5"></p>
+    <div class="flex gap-2">
+      <button onclick="cancelHome()" class="flex-1 pill bg-cream font-semibold py-3">Ở lại</button>
+      <button onclick="confirmHome()" class="flex-1 pill bg-coral text-white font-bold py-3">Về trang chính</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== CẤU HÌNH ===== */
+const SUPABASE_URL      = "https://tfyygchcxauvxbgklqob.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRmeXlnY2hjeGF1dnhiZ2tscW9iIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA3NTE3MzMsImV4cCI6MjA5NjMyNzczM30.THi2L9yj-767OqbsgTJ6Kwl0QoNsqdkm3FIVihOBQiM";
+
+const PARENT_PASSCODE="7890";
+const START_DATE="2026-06-06", END_DATE="2026-07-21";
+const PER_DAY={basic:4,medium:4,advanced:2}, TOTAL_Q=10;
+const PASS_RATE=0.7; // >70% -> xanh
+
+let sb=null;
+const configured=!SUPABASE_URL.includes("YOUR-")&&!SUPABASE_ANON_KEY.includes("YOUR-");
+if(configured) sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+else document.getElementById('cfgBanner').classList.remove('hidden');
+
+const S={student:null,pool:null,sessionsByDate:{},weeks:[],selWeek:0,selDate:null,
+         date:null,review:false,questions:[],answers:{}};
+const $=id=>document.getElementById(id);
+const show=id=>{['home','dashboard','guide','quiz','result'].forEach(s=>$(s).classList.add('hidden'));$(id).classList.remove('hidden');S.screen=id;window.scrollTo({top:0,behavior:'smooth'});};
+const loading=on=>$('globalLoad').classList.toggle('hidden',!on);
+function fmtDate(s){const[y,m,d]=s.split('-');return `${d}/${m}/${y}`;}
+function fmtShort(s){const[,m,d]=s.split('-');return `${d}/${m}`;}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const WD={1:'T2',2:'T3',3:'T4',4:'T5',5:'T6'};
+function parseD(ds){const[y,m,d]=ds.split('-').map(Number);return new Date(Date.UTC(y,m-1,d));}
+function dow(ds){return parseD(ds).getUTCDay();}        // 0=CN,1=T2..6=T7
+function addDays(ds,n){const dt=parseD(ds);dt.setUTCDate(dt.getUTCDate()+n);return dt.toISOString().slice(0,10);}
+function rangeWeekdays(){const out=[];let cur=START_DATE;while(cur<=END_DATE){const w=dow(cur);if(w>=1&&w<=5)out.push(cur);cur=addDays(cur,1);}return out;}
+const ALL_DATES=rangeWeekdays();
+function mondayOf(ds){const w=dow(ds);return addDays(ds,w===0?-6:1-w);}
+function buildWeeks(){const map={};ALL_DATES.forEach(ds=>{const m=mondayOf(ds);(map[m]=map[m]||[]).push(ds);});
+  S.weeks=Object.keys(map).sort().map(m=>({mon:m,dates:map[m]}));}
+buildWeeks();
+
+const mem={};const store={get(k){try{return localStorage.getItem(k)}catch(e){return mem[k]??null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){mem[k]=v}},del(k){try{localStorage.removeItem(k)}catch(e){delete mem[k]}}};
+
+const TIPS={
+1:["Phép cộng là gộp lại, phép trừ là bớt đi. Con hãy dùng ngón tay hoặc tưởng tượng quả táo để đếm nhé!","Khi cộng hai số, con đếm thêm. Khi trừ, con đếm lùi từ số lớn.","So sánh hai số: số nào hàng chục lớn hơn thì số đó lớn hơn. Nhìn kỹ nha!"],
+2:["Khi tính nhẩm, con tách số tròn chục: 27 + 15 = 27 + 10 + 5. Thử nhé!","Thuộc bảng nhân 2,3,4,5 giúp con làm bài nhanh hơn nhiều đó!","Đọc kỹ đề: 'thêm' thì cộng, 'bớt/cho đi' thì trừ. Gạch chân số quan trọng."],
+3:["Toán có lời văn: tự hỏi Bài cho biết gì? Hỏi gì? Cần phép tính nào?","Thứ tự: trong ngoặc trước, rồi nhân chia, sau cùng cộng trừ.","Chu vi đo xung quanh, diện tích đo bên trong. Đừng nhầm nha!"],
+4:["Tìm hai số khi biết tổng và hiệu: hãy vẽ sơ đồ đoạn thẳng cho dễ hình dung.","Phân số cùng mẫu: chỉ cộng/trừ tử số, giữ nguyên mẫu.","Đổi đơn vị: 1 kg = 1000 g, 1 m = 100 cm. Kiểm tra đơn vị trước khi chọn."],
+5:["Phân số: quy đồng mẫu hoặc rút gọn trước khi tính. Nhớ kiểm tra lại kết quả.","Số thập phân: đặt tính thẳng dấu phẩy. % của một số = số đó × % : 100.","Chuyển động: Quãng đường = Vận tốc × Thời gian; suy ra hai công thức còn lại."]};
+function tipFor(g,seed){const a=TIPS[g]||TIPS[1];return a[seed%a.length];}
+
+/* ===== TRANG CHỦ / TÀI KHOẢN ===== */
+async function init(){
+  buildGradePick();
+  if(!configured){show('home');return;}
+  loading(true);
+  try{const{data,error}=await sb.from('students').select('id,name,grade').order('name');if(error)throw error;
+    const sel=$('pickStudent');(data||[]).forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.name;o.dataset.grade=s.grade;sel.appendChild(o);});
+  }catch(e){alert('Không tải được danh sách học sinh. Kiểm tra cấu hình Supabase.');}
+  loading(false);show('home');
+}
+function buildGradePick(){const w=$('gradePick');w.innerHTML='';const base='pill border-2 font-bold py-2.5 text-base ';
+  for(let g=1;g<=7;g++){const b=document.createElement('button');b.className=base+'border-cream bg-cream';b.textContent=g;
+    b.onclick=()=>{[...w.children].forEach(c=>c.className=base+'border-cream bg-cream');b.className=base+'border-coral bg-coral text-white';w.dataset.sel=g;};w.appendChild(b);}}
+async function registerStudent(){
+  const name=$('newName').value.trim(),grade=parseInt($('gradePick').dataset.sel||0),pass=$('newPass').value.trim(),err=$('newErr');err.classList.add('hidden');
+  const fail=m=>{err.textContent=m;err.classList.remove('hidden');};
+  if(!name)return fail('Con hãy nhập tên nhé.');if(!grade)return fail('Con hãy chọn lớp nhé.');
+  if(!/^\d{3}$/.test(pass))return fail('Mật khẩu phải gồm đúng 3 chữ số.');if(!configured)return fail('Chưa cấu hình Supabase.');
+  loading(true);
+  try{const{data,error}=await sb.rpc('register_student',{p_name:name,p_grade:grade,p_passcode:pass});if(error)throw error;
+    if(data.status!=='ok'){loading(false);return fail(data.message||'Không đăng ký được.');}
+    const sel=$('pickStudent');const o=document.createElement('option');o.value=data.id;o.textContent=data.name;o.dataset.grade=data.grade;sel.appendChild(o);
+    S.student={id:data.id,name:data.name,grade:data.grade};$('defaultBanner').classList.add('hidden');await enterDashboard();
+  }catch(e){fail('Lỗi kết nối: '+(e.message||''));}
+  loading(false);
+}
+function onPickStudent(){const sel=$('pickStudent'),opt=sel.options[sel.selectedIndex];
+  if(!sel.value){$('pickGrade').classList.add('hidden');return;}
+  $('pickGrade').textContent='Lớp '+opt.dataset.grade;$('pickGrade').classList.remove('hidden');$('loginMsg').classList.add('hidden');}
+let lockTimer=null;
+function setLoginMsg(t,k){const m=$('loginMsg');m.textContent=t;m.className='text-sm mt-2 '+(k==='ok'?'text-leaf':'text-berry');m.classList.remove('hidden');}
+function startLockCountdown(sec){const btn=$('loginBtn');btn.disabled=true;btn.classList.add('opacity-40');clearInterval(lockTimer);let left=sec;
+  const tick=()=>{const mm=Math.floor(left/60),ss=String(left%60).padStart(2,'0');setLoginMsg(`Sai quá số lần. Thử lại sau ${mm}:${ss}`,'err');
+    if(left<=0){clearInterval(lockTimer);btn.disabled=false;btn.classList.remove('opacity-40');$('loginMsg').classList.add('hidden');}left--;};
+  tick();lockTimer=setInterval(tick,1000);}
+async function loginStudent(){
+  const sel=$('pickStudent');if(!sel.value){setLoginMsg('Con hãy chọn tên trước nhé.','err');return;}
+  const name=sel.options[sel.selectedIndex].textContent,pass=$('loginPass').value.trim();
+  if(!/^\d{3}$/.test(pass)){setLoginMsg('Mật khẩu gồm 3 chữ số.','err');return;}
+  loading(true);
+  try{const{data,error}=await sb.rpc('login_student',{p_name:name,p_passcode:pass});if(error)throw error;loading(false);
+    if(data.status==='ok'){S.student={id:data.id,name:data.name,grade:data.grade};$('loginPass').value='';
+      $('defaultBanner').classList.toggle('hidden',!data.default_used);await enterDashboard();return;}
+    if(data.status==='locked'){$('loginPass').value='';startLockCountdown(data.seconds_left||300);return;}
+    if(data.status==='wrong'){$('loginPass').value='';setLoginMsg(`Sai mật khẩu. Còn ${data.attempts_left} lần thử.`,'err');return;}
+    setLoginMsg(data.message||'Không đăng nhập được.','err');
+  }catch(e){loading(false);setLoginMsg('Lỗi kết nối: '+(e.message||''),'err');}
+}
+function goHome(){S.student=null;S.pool=null;clearInterval(lockTimer);const b=$('loginBtn');b.disabled=false;b.classList.remove('opacity-40');
+  $('loginMsg').classList.add('hidden');$('loginPass').value='';$('defaultBanner').classList.add('hidden');show('home');$('btnSwitch').classList.add('hidden');}
+function askHome(){const inQuiz=S.screen==='quiz';
+  $('homeText').textContent=inQuiz?'Bạn chưa hoàn thành bài làm. Nếu rời đi, tiến trình sẽ không được lưu. Bạn có chắc chắn muốn về trang chính?':'Bạn có muốn quay về trang chọn học sinh không?';
+  $('homeModal').classList.remove('hidden');}
+function cancelHome(){$('homeModal').classList.add('hidden');}
+function confirmHome(){$('homeModal').classList.add('hidden');goHome();}
+
+/* ===== DASHBOARD: LỊCH ===== */
+async function enterDashboard(){$('btnSwitch').classList.remove('hidden');loading(true);
+  try{if(!S.pool)await loadPool();await loadSessions();}catch(e){loading(false);alert('Không tải được dữ liệu.');return;}
+  loading(false);
+  // tuần mặc định = tuần chứa ngày chưa làm đầu tiên
+  const firstUndone=ALL_DATES.find(d=>!S.sessionsByDate[d]);
+  S.selWeek=firstUndone?S.weeks.findIndex(w=>w.dates.includes(firstUndone)):0; if(S.selWeek<0)S.selWeek=0;
+  renderDashboard();show('dashboard');}
+async function loadPool(){const{data,error}=await sb.from('questions').select('id,difficulty').eq('grade',S.student.grade);if(error)throw error;
+  S.pool={basic:[],medium:[],advanced:[]};(data||[]).forEach(r=>S.pool[r.difficulty].push(r.id));}
+async function loadSessions(){const{data,error}=await sb.from('study_sessions').select('id,study_date,attempt_no,score,total,created_at').eq('student_id',S.student.id);
+  if(error)throw error;const map={};(data||[]).forEach(s=>{const e=map[s.study_date]=map[s.study_date]||{attempts:0};e.attempts++;
+    if(!e.created_at||s.created_at>e.created_at){e.created_at=s.created_at;e.latestId=s.id;e.score=s.score;e.total=s.total;e.attempt_no=s.attempt_no;}});S.sessionsByDate=map;}
+function dayStatus(d){const e=S.sessionsByDate[d];if(!e)return'none';return (e.score/e.total)>PASS_RATE?'pass':'fail';}
+function renderDashboard(){
+  $('dashName').textContent=S.student.name;$('dashGrade').textContent='Lớp '+S.student.grade;
+  const done=Object.keys(S.sessionsByDate).length,total=ALL_DATES.length;
+  $('progText').textContent=`${done} / ${total} buổi`;$('progBar').style.width=Math.round(done/total*100)+'%';
+  const wp=$('weekPick');wp.innerHTML='';S.weeks.forEach((w,i)=>{const o=document.createElement('option');o.value=i;
+    o.textContent=`Tuần ${i+1}: ${fmtShort(w.dates[0])}–${fmtShort(w.dates[w.dates.length-1])}`;wp.appendChild(o);});
+  wp.value=S.selWeek;renderWeekGrid();$('dayDetail').classList.add('hidden');
+}
+function selectWeek(i){S.selWeek=i;renderWeekGrid();$('dayDetail').classList.add('hidden');}
+function renderWeekGrid(){
+  const g=$('weekGrid');g.innerHTML='';const wk=S.weeks[S.selWeek];
+  wk.dates.forEach(d=>{const st=dayStatus(d);const e=S.sessionsByDate[d];
+    const map={pass:'bg-leaf/20 border-leaf',fail:'bg-berry/15 border-berry',none:'bg-cream border-cream'};
+    const wd=dow(d);
+    const b=document.createElement('button');b.className=`opt rounded-2xl border-2 ${map[st]} ${S.selDate===d?'ring-2 ring-coral':''} px-1 py-2 text-center`;
+    b.innerHTML=`<div class="text-xs font-bold text-ink/60">${WD[wd]}</div><div class="font-display text-base leading-tight">${d.slice(8)}</div>
+      <div class="text-[11px] mt-0.5 ${st==='pass'?'text-leaf':st==='fail'?'text-berry':'text-ink/30'}">${e?e.score+'/'+e.total:'–'}</div>`;
+    b.onclick=()=>onDayTap(d);g.appendChild(b);});
+}
+function onDayTap(d){S.selDate=d;renderWeekGrid();const e=S.sessionsByDate[d],det=$('dayDetail');
+  const wd=dow(d);
+  let html=`<div class="flex items-center justify-between mb-3"><div><p class="font-display text-lg">${WD[wd]}, ${fmtDate(d)}</p>`;
+  html+= e?`<p class="text-sm ${(e.score/e.total)>PASS_RATE?'text-leaf':'text-berry'}">Lần gần nhất: ${e.score}/${e.total} · đã làm ${e.attempts} lần</p>`
+        :`<p class="text-sm text-ink/50">Chưa làm buổi này</p>`;
+  html+=`</div></div><div class="grid gap-2">`;
+  if(e){html+=`<button onclick="reviewLatest('${d}')" class="btn-pop pill bg-white border-2 border-teal/30 text-teal font-bold py-3">Xem đáp án (lần gần nhất)</button>`;
+        html+=`<button onclick="startAttempt('${d}',true)" class="btn-pop pill bg-coral text-white font-bold py-3 shadow-pop">🔁 Làm lại (bộ câu mới)</button>`;}
+  else  {html+=`<button onclick="startAttempt('${d}',false)" class="btn-pop pill bg-coral text-white font-bold py-3 shadow-pop">Làm bài 🚀</button>`;}
+  html+=`</div>`;det.innerHTML=html;det.classList.remove('hidden');det.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+/* ===== LÀM BÀI ===== */
+function drawQids(){const pick=(a,n)=>shuffle(a.slice()).slice(0,n);
+  return[...pick(S.pool.basic,PER_DAY.basic),...pick(S.pool.medium,PER_DAY.medium),...pick(S.pool.advanced,PER_DAY.advanced)];}
+function tmpKey(){return `tmp3_${S.student.id}_${S.date}`;}
+async function startAttempt(date,forceNew){
+  S.date=date;S.review=false;loading(true);
+  try{ if(!S.pool)await loadPool();
+    let qids=null,answers={};
+    if(!forceNew){const saved=store.get(tmpKey());if(saved){try{const o=JSON.parse(saved);qids=o.qids;answers=o.answers||{};}catch(e){}}}
+    if(!qids||qids.length!==TOTAL_Q){qids=drawQids();answers={};}
+    await loadQuestions(qids);S.answers=answers;store.set(tmpKey(),JSON.stringify({qids,answers:S.answers}));
+  }catch(e){loading(false);alert('Không tải được câu hỏi: '+(e.message||''));return;}
+  loading(false);
+  const seed=ALL_DATES.indexOf(date);
+  $('guideDate').textContent='Buổi ngày '+fmtDate(date);$('guideText').textContent=tipFor(S.student.grade,seed<0?0:seed);show('guide');
+}
+async function loadQuestions(qids){const{data,error}=await sb.from('questions').select('id,content,options,correct_index,explanation,difficulty,topic').in('id',qids);
+  if(error)throw error;const byId={};data.forEach(q=>byId[q.id]=q);S.questions=qids.map(id=>byId[id]).filter(Boolean);}
+const DIFF_LABEL={basic:'Cơ bản',medium:'Trung bình',advanced:'Nâng cao'};
+const DIFF_COLOR={basic:'bg-leaf/15 text-leaf',medium:'bg-sun/30 text-ink/70',advanced:'bg-coral/15 text-coraldark'};
+function enterQuiz(){$('quizDate').textContent='Buổi ngày '+fmtDate(S.date);renderQuestions();updateAnsCount();show('quiz');}
+function renderQuestions(){const wrap=$('questions');wrap.innerHTML='';
+  S.questions.forEach((q,i)=>{const card=document.createElement('div');card.className='bg-white rounded-3xl p-5 shadow-soft';
+    const opts=q.options.map((opt,oi)=>{const sel=S.answers[q.id]===oi;
+      return `<button onclick="choose(${q.id},${oi})" class="opt w-full text-left pill border-2 px-4 py-3 font-medium ${sel?'border-coral bg-coral/10':'border-cream bg-cream'}">
+        <span class="inline-grid place-items-center w-7 h-7 pill mr-2 font-bold ${sel?'bg-coral text-white':'bg-white text-ink/50'}">${'ABCD'[oi]}</span>${escapeHtml(opt)}</button>`;}).join('');
+    card.innerHTML=`<div class="flex items-center gap-2 mb-3"><span class="w-8 h-8 grid place-items-center pill bg-teal text-white font-bold">${i+1}</span>
+      <span class="pill text-xs font-bold px-2.5 py-1 ${DIFF_COLOR[q.difficulty]}">${DIFF_LABEL[q.difficulty]}</span></div>
+      <p class="text-lg font-semibold mb-4">${escapeHtml(q.content)}</p><div class="grid gap-2">${opts}</div>`;wrap.appendChild(card);});}
+function choose(qid,oi){S.answers[qid]=oi;renderQuestions();updateAnsCount();saveTemp(false);}
+function updateAnsCount(){$('ansCount').textContent=Object.keys(S.answers).length;}
+function saveTemp(notify){store.set(tmpKey(),JSON.stringify({qids:S.questions.map(q=>q.id),answers:S.answers}));
+  if(notify){const e=$('quizErr');e.textContent='Đã lưu tạm ✅';e.className='text-teal text-sm mt-3 text-center';e.classList.remove('hidden');setTimeout(()=>e.classList.add('hidden'),1500);}}
+function escapeHtml(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+async function submitQuiz(){const err=$('quizErr');err.classList.add('hidden');
+  if(Object.keys(S.answers).length<TOTAL_Q){err.textContent=`Con hãy trả lời đủ ${TOTAL_Q} câu trước khi nộp nhé!`;err.className='text-berry text-sm mt-3 text-center';err.classList.remove('hidden');return;}
+  loading(true);
+  try{const score=S.questions.filter(q=>S.answers[q.id]===q.correct_index).length;
+    const cnt=await sb.from('study_sessions').select('id',{count:'exact',head:true}).eq('student_id',S.student.id).eq('study_date',S.date);
+    const attempt=(cnt.count||0)+1;
+    const ins=await sb.from('study_sessions').insert({student_id:S.student.id,study_date:S.date,attempt_no:attempt,score,total:TOTAL_Q}).select('id').single();
+    if(ins.error)throw ins.error;const sid=ins.data.id;
+    const rows=S.questions.map((q,i)=>({session_id:sid,order_in_day:i+1,question_id:q.id,selected_index:S.answers[q.id],is_correct:S.answers[q.id]===q.correct_index}));
+    const ia=await sb.from('session_answers').insert(rows);if(ia.error)throw ia.error;
+    store.del(tmpKey());
+    S.sessionsByDate[S.date]={attempts:attempt,score,total:TOTAL_Q,latestId:sid,attempt_no:attempt,created_at:new Date().toISOString()};
+    S.curAttemptNo=attempt;showResult(score,attempt,false);
+  }catch(e){err.textContent='Lỗi khi nộp bài: '+(e.message||'');err.className='text-berry text-sm mt-3 text-center';err.classList.remove('hidden');}
+  loading(false);
+}
+
+/* ===== KẾT QUẢ ===== */
+function showResult(score,attempt,isReview){
+  $('resScore').textContent=score;$('resAttempt').textContent=`Ngày ${fmtDate(S.date)} · Lần ${attempt}`;
+  const e=$('resEmoji'),m=$('resMsg');
+  if(score>=9){e.textContent='🏆';m.textContent='Xuất sắc! Con làm rất tốt!';}
+  else if(score>(TOTAL_Q*PASS_RATE)){e.textContent='🎉';m.textContent='Đạt rồi! Con giỏi lắm.';}
+  else{e.textContent='💪';m.textContent='Chưa đạt, con thử làm lại với bộ câu mới nhé!';}
+  const dots=$('resDots');dots.innerHTML='';
+  S.questions.forEach(q=>{const ok=S.answers[q.id]===q.correct_index;const d=document.createElement('span');
+    d.className='w-8 h-8 grid place-items-center pill text-white font-bold '+(ok?'bg-leaf':'bg-berry');d.textContent=ok?'✓':'✕';dots.appendChild(d);});
+  lockParent();show('result');
+}
+function redoCurrentDay(){startAttempt(S.date,true);}
+async function finishToDash(){await enterDashboard();}
+async function reviewLatest(date){
+  loading(true);
+  try{S.date=date;S.review=true;const e=S.sessionsByDate[date];
+    const sa=await sb.from('session_answers').select('order_in_day,question_id,selected_index,is_correct').eq('session_id',e.latestId).order('order_in_day');
+    const qids=(sa.data||[]).map(r=>r.question_id);await loadQuestions(qids);
+    S.answers={};(sa.data||[]).forEach(r=>S.answers[r.question_id]=r.selected_index);
+    loading(false);showResult(e.score,e.attempt_no||e.attempts,true);
+  }catch(err){loading(false);alert('Không xem lại được buổi này.');}
+}
+
+/* ===== ĐÁP ÁN PHỤ HUYNH ===== */
+let parentUnlocked=false;
+function askPasscode(){if(parentUnlocked){renderParent();return;}$('pcInput').value='';$('pcErr').classList.add('hidden');$('pcModal').classList.remove('hidden');setTimeout(()=>$('pcInput').focus(),50);}
+function closePc(){$('pcModal').classList.add('hidden');}
+function checkPc(){if($('pcInput').value===PARENT_PASSCODE){parentUnlocked=true;closePc();renderParent();}else{$('pcErr').classList.remove('hidden');$('pcInput').value='';}}
+$('pcInput')?.addEventListener('keydown',e=>{if(e.key==='Enter')checkPc();});
+$('loginPass')?.addEventListener('keydown',e=>{if(e.key==='Enter')loginStudent();});
+function lockParent(){parentUnlocked=false;$('parentArea').classList.add('hidden');}
+function renderParent(){const list=$('parentList');list.innerHTML='';
+  S.questions.forEach((q,i)=>{const picked=S.answers[q.id],right=picked===q.correct_index;
+    const yl=(picked===undefined||picked===null)?`<p class="text-sm text-ink/50">Chưa trả lời</p>`
+      :`<p class="text-sm ${right?'text-leaf':'text-berry'}">Con chọn: ${'ABCD'[picked]}. ${escapeHtml(q.options[picked])} ${right?'✓':'✕'}</p>`;
+    const div=document.createElement('div');div.className='rounded-2xl border border-cream p-4';
+    div.innerHTML=`<p class="font-semibold mb-1">${i+1}. ${escapeHtml(q.content)}</p>${yl}
+      <p class="text-sm text-leaf font-semibold mt-1">Đáp án đúng: ${'ABCD'[q.correct_index]}. ${escapeHtml(q.options[q.correct_index])}</p>
+      <p class="text-sm text-ink/60 mt-1">💬 ${escapeHtml(q.explanation||'')}</p>`;list.appendChild(div);});
+  $('parentArea').classList.remove('hidden');$('parentArea').scrollIntoView({behavior:'smooth'});}
+
+init();
+</script>
+</body>
+</html>
